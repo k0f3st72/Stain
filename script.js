@@ -17,7 +17,7 @@ window.addEventListener('load', () => {
 });
 
 // ───────────────────────────────────────────────────────
-// VIDEO BACKGROUND AUTOPLAY — IMG_4302.MOV
+// VIDEO BACKGROUND AUTOPLAY — Cloudinary IMG_4302
 // ───────────────────────────────────────────────────────
 
 const heroVideo = document.querySelector('.hero-video-bg');
