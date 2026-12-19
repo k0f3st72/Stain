@@ -107,18 +107,29 @@
             </div>
         </section>
 
+        <!-- Photo Carousel Section -->
+        <section id="gallery" class="photo-carousel-section" aria-hidden="true">
+            <div class="photo-carousel" id="photoCarousel">
+                <button class="carousel-arrow carousel-arrow--prev" id="carouselPrev" aria-label="Предыдущее фото">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M15 18L9 12L15 6" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <div class="carousel-track" id="carouselTrack">
+                    <!-- Slides will be inserted by JS -->
+                </div>
+                <button class="carousel-arrow carousel-arrow--next" id="carouselNext" aria-label="Следующее фото">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M9 6L15 12L9 18" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
         <!-- Main Content Block -->
         <section id="about" class="main-content">
 
-            <!-- Hero Image Panel -->
-            <div class="content-hero-panel section-reveal">
-                <div class="hero-image-wrapper">
-                    <img src="images/услуги.jpeg" alt="STAIN Visual Aesthetic" class="hero-panel-image">
-                    <div class="hero-panel-overlay"></div>
-                </div>
-            </div>
-
-            <!-- About Section -->
+            <!-- About Section — Visual Production Studio -->
             <div class="about-section section-reveal">
                 <div class="container-wide">
                     <div class="about-layout">
@@ -140,269 +151,226 @@
                 </div>
             </div>
 
+        </section>
+
         <section id="works" class="works-section section-reveal">
             <div class="container-wide">
                 <h2 class="section-heading">ИЗБРАННЫЕ РАБОТЫ</h2>
 
-                <div class="works-grid-asymmetric">
-                    <!-- Featured Video 1 -->
-                    <article class="work-card work-featured" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794339862/IMG_5587-compatible.mp4">
-                        <div class="work-thumbnail">
-                            <video class="work-preview" muted loop playsinline preload="metadata">
-                                <source src="https://res.cloudinary.com/u01gcmaq/video/upload/v1794339862/IMG_5587-compatible.mp4#t=0.1" type="video/mp4">
-                            </video>
-                            <div class="work-overlay">
-                                <div class="play-icon">
-                                    <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
-                                        <circle cx="28" cy="28" r="27" stroke="white" stroke-width="1"/>
-                                        <path d="M23 18L38 28L23 38V18Z" fill="white"/>
-                                    </svg>
+                <div class="works-new-layout">
+                    <!-- Left: Vertical strip of work cards -->
+                    <div class="works-strip-wrapper" id="worksStripWrapper">
+                        <div class="works-strip" id="worksStrip">
+                            <!-- Work 1: despair/hope — crxw -->
+                            <article class="work-strip-item" data-index="0" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794339862/IMG_5587-compatible.mp4" data-artist="crxw" data-track="despair/hope">
+                                <div class="work-strip-content">
+                                    <span class="work-strip-number">01</span>
+                                    <h3 class="work-strip-title">despair/hope</h3>
+                                    <span class="work-strip-meta">crxw</span>
                                 </div>
-                            </div>
-                            <div class="work-info">
-                                <h3 class="work-title">ПРОЕКТ</h3>
-                                <span class="work-meta">МУЗЫКАЛЬНЫЙ КЛИП</span>
-                            </div>
-                        </div>
-                    </article>
+                            </article>
 
-                    <!-- Video 2 -->
-                    <article class="work-card work-compact" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794339948/IMG_5588.mp4">
-                        <div class="work-thumbnail">
-                            <video class="work-preview" muted loop playsinline preload="metadata">
-                                <source src="https://res.cloudinary.com/u01gcmaq/video/upload/v1794339948/IMG_5588.mp4#t=0.1" type="video/mp4">
-                            </video>
-                            <div class="work-overlay">
-                                <div class="play-icon">
-                                    <svg width="48" height="48" viewBox="0 0 56 56" fill="none">
-                                        <circle cx="28" cy="28" r="27" stroke="white" stroke-width="1"/>
-                                        <path d="M23 18L38 28L23 38V18Z" fill="white"/>
-                                    </svg>
+                            <!-- Work 2: тошнота — неботошнит -->
+                            <article class="work-strip-item" data-index="1" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794340002/IMG_5589.mp4" data-artist="неботошнит" data-track="тошнота">
+                                <div class="work-strip-content">
+                                    <span class="work-strip-number">02</span>
+                                    <h3 class="work-strip-title">тошнота</h3>
+                                    <span class="work-strip-meta">неботошнит</span>
                                 </div>
-                            </div>
-                            <div class="work-info">
-                                <h3 class="work-title">ПРОЕКТ</h3>
-                                <span class="work-meta">ВИЗУАЛ</span>
-                            </div>
-                        </div>
-                    </article>
+                            </article>
 
-                    <!-- Video 3 -->
-                    <article class="work-card work-compact" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794340002/IMG_5589.mp4">
-                        <div class="work-thumbnail">
-                            <video class="work-preview" muted loop playsinline preload="metadata">
-                                <source src="https://res.cloudinary.com/u01gcmaq/video/upload/v1794340002/IMG_5589.mp4#t=0.1" type="video/mp4">
-                            </video>
-                            <div class="work-overlay">
-                                <div class="play-icon">
-                                    <svg width="48" height="48" viewBox="0 0 56 56" fill="none">
-                                        <circle cx="28" cy="28" r="27" stroke="white" stroke-width="1"/>
-                                        <path d="M23 18L38 28L23 38V18Z" fill="white"/>
-                                    </svg>
+                            <!-- Work 3: WrmsRMGDN — dead x_x -->
+                            <article class="work-strip-item work-strip-center" data-index="2" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794340086/IMG_5590.mp4" data-artist="dead x_x" data-track="WrmsRMGDN">
+                                <div class="work-strip-content">
+                                    <span class="work-strip-number">03</span>
+                                    <h3 class="work-strip-title">WrmsRMGDN</h3>
+                                    <span class="work-strip-meta">dead x_x</span>
                                 </div>
-                            </div>
-                            <div class="work-info">
-                                <h3 class="work-title">ПРОЕКТ</h3>
-                                <span class="work-meta">ЭКСПЕРИМЕНТ</span>
-                            </div>
-                        </div>
-                    </article>
+                            </article>
 
-                    <!-- Video 4 Wide -->
-                    <article class="work-card work-wide" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794340086/IMG_5590.mp4">
-                        <div class="work-thumbnail">
-                            <video class="work-preview" muted loop playsinline preload="metadata">
-                                <source src="https://res.cloudinary.com/u01gcmaq/video/upload/v1794340086/IMG_5590.mp4#t=0.1" type="video/mp4">
-                            </video>
-                            <div class="work-overlay">
-                                <div class="play-icon">
-                                    <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
-                                        <circle cx="28" cy="28" r="27" stroke="white" stroke-width="1"/>
-                                        <path d="M23 18L38 28L23 38V18Z" fill="white"/>
-                                    </svg>
+                            <!-- Work 4: incasation — hyper 4sed -->
+                            <article class="work-strip-item" data-index="3" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794339948/IMG_5588.mp4" data-artist="hyper 4sed" data-track="incasation">
+                                <div class="work-strip-content">
+                                    <span class="work-strip-number">04</span>
+                                    <h3 class="work-strip-title">incasation</h3>
+                                    <span class="work-strip-meta">hyper 4sed</span>
                                 </div>
-                            </div>
-                            <div class="work-info">
-                                <h3 class="work-title">ПРОЕКТ</h3>
-                                <span class="work-meta">МУЗЫКАЛЬНЫЙ КЛИП</span>
-                            </div>
-                        </div>
-                    </article>
+                            </article>
 
-                    <!-- New Video 1: Стеин клип -->
-                    <article class="work-card work-compact" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794942061/ste_in_clip_compressed.mp4" style="grid-column: 1 / 7; grid-row: 4;">
-                        <div class="work-thumbnail">
-                            <video class="work-preview" muted loop playsinline preload="metadata">
-                                <source src="https://res.cloudinary.com/u01gcmaq/video/upload/v1794942061/ste_in_clip_compressed.mp4#t=0.1" type="video/mp4">
-                            </video>
-                            <div class="work-overlay">
-                                <div class="play-icon">
-                                    <svg width="48" height="48" viewBox="0 0 56 56" fill="none">
-                                        <circle cx="28" cy="28" r="27" stroke="white" stroke-width="1"/>
-                                        <path d="M23 18L38 28L23 38V18Z" fill="white"/>
-                                    </svg>
+                            <!-- Work 5: emosl4t696 — думал ли ты что такой будет жизнь -->
+                            <article class="work-strip-item" data-index="4" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794941614/stain_main_emoslut666_compressed.mp4" data-artist="эмосл4т696" data-track="думал ли ты что такой будет жизнь">
+                                <div class="work-strip-content">
+                                    <span class="work-strip-number">05</span>
+                                    <h3 class="work-strip-title">думал ли ты что такой будет жизнь</h3>
+                                    <span class="work-strip-meta">эмосл4т696</span>
                                 </div>
-                            </div>
-                            <div class="work-info">
-                                <h3 class="work-title">СТЕИН КЛИП</h3>
-                                <span class="work-meta">МУЗЫКАЛЬНЫЙ КЛИП</span>
-                            </div>
-                        </div>
-                    </article>
+                            </article>
 
-                    <!-- New Video 2: stain main emoslut666 -->
-                    <article class="work-card work-compact" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794941614/stain_main_emoslut666_compressed.mp4" style="grid-column: 7 / 13; grid-row: 4;">
-                        <div class="work-thumbnail">
-                            <video class="work-preview" muted loop playsinline preload="metadata">
-                                <source src="https://res.cloudinary.com/u01gcmaq/video/upload/v1794941614/stain_main_emoslut666_compressed.mp4#t=0.1" type="video/mp4">
-                            </video>
-                            <div class="work-overlay">
-                                <div class="play-icon">
-                                    <svg width="48" height="48" viewBox="0 0 56 56" fill="none">
-                                        <circle cx="28" cy="28" r="27" stroke="white" stroke-width="1"/>
-                                        <path d="M23 18L38 28L23 38V18Z" fill="white"/>
+                            <!-- Work 6: type_0 — beat313 -->
+                            <article class="work-strip-item" data-index="5" data-video="https://res.cloudinary.com/u01gcmaq/video/upload/v1794942061/ste_in_clip_compressed.mp4" data-artist="beat313" data-track="type_0">
+                                <div class="work-strip-content">
+                                    <span class="work-strip-number">06</span>
+                                    <h3 class="work-strip-title">type_0</h3>
+                                    <span class="work-strip-meta">beat313</span>
+                                </div>
+                            </article>
+                        </div>
+                        <!-- Center indicator line (moves dynamically) -->
+                        <div class="strip-center-indicator" id="stripCenterIndicator" aria-hidden="true"></div>
+                    </div>
+
+                    <!-- Right: Video player area -->
+                    <div class="works-player-area">
+                        <div class="works-player-wrapper" id="worksPlayerWrapper">
+                            <video class="works-player-video" id="worksPlayerVideo" muted playsinline preload="metadata" disableRemotePlayback></video>
+                            <div class="works-player-placeholder" id="worksPlayerPlaceholder">
+                                <div class="player-placeholder-content">
+                                    <svg class="player-play-icon" width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                        <circle cx="40" cy="40" r="39" stroke="white" stroke-width="1"/>
+                                        <path d="M32 24L56 40L32 56V24Z" fill="white"/>
                                     </svg>
+                                    <p class="player-placeholder-text">Выберите работу для предпросмотра</p>
                                 </div>
                             </div>
-                            <div class="work-info">
-                                <h3 class="work-title">STAIN MAIN EMOSLUT666</h3>
-                                <span class="work-meta">МУЗЫКАЛЬНЫЙ КЛИП</span>
+                            <div class="works-player-info" id="worksPlayerInfo" aria-live="polite">
+                                <span class="works-player-artist" id="worksPlayerArtist"></span>
+                                <span class="works-player-separator" aria-hidden="true">—</span>
+                                <span class="works-player-track" id="worksPlayerTrack"></span>
                             </div>
                         </div>
-                    </article>
+                    </div>
+
                 </div>
             </div>
         </section>
 
         <section id="services" class="services-section section-reveal">
-                <div class="container-wide">
-                    <h2 class="section-heading">УСЛУГИ</h2>
-                    <div class="services-list">
-                        <div class="service-item">
-                            <h3 class="service-name">Музыкальные клипы</h3>
-                            <p class="service-desc">Полный цикл: от идеи и сценария до финального цвета и мастеринга. Работаем с артистами любого масштаба — от андеграунда до крупных лейблов.</p>
-                        </div>
-                        <div class="service-item">
-                            <h3 class="service-name">Арт-съёмки и лукбуки</h3>
-                            <p class="service-desc">Визуальный контент для брендов, артистов и медиа в аутентичной эстетике.</p>
-                        </div>
-                        <div class="service-item">
-                            <h3 class="service-name">Пост-продакшн</h3>
-                            <p class="service-desc">Монтаж, цветокоррекция, VFX, звуковой дизайн. Даже из сырого материала делаем кино.</p>
-                        </div>
-                        <div class="service-item">
-                            <h3 class="service-name">Креативное продюсирование</h3>
-                            <p class="service-desc">Помогаем артистам найти визуальный язык: концепция, референсы, локации, кастинг.</p>
-                        </div>
+            <div class="container-wide">
+                <h2 class="section-heading">УСЛУГИ</h2>
+                <div class="services-list">
+                    <div class="service-item">
+                        <h3 class="service-name">Музыкальные клипы</h3>
+                        <p class="service-desc">Полный цикл: от идеи и сценария до финального цвета и мастеринга. Работаем с артистами любого масштаба — от андеграунда до крупных лейблов.</p>
+                    </div>
+                    <div class="service-item">
+                        <h3 class="service-name">Арт-съёмки и лукбуки</h3>
+                        <p class="service-desc">Визуальный контент для брендов, артистов и медиа в аутентичной эстетике.</p>
+                    </div>
+                    <div class="service-item">
+                        <h3 class="service-name">Пост-продакшн</h3>
+                        <p class="service-desc">Монтаж, цветокоррекция, VFX, звуковой дизайн. Даже из сырого материала делаем кино.</p>
+                    </div>
+                    <div class="service-item">
+                        <h3 class="service-name">Креативное продюсирование</h3>
+                        <p class="service-desc">Помогаем артистам найти визуальный язык: концепция, референсы, локации, кастинг.</p>
                     </div>
                 </div>
-            </section>
+            </div>
+        </section>
 
-            <section id="process" class="process-section section-reveal">
-                <div class="container-wide">
-                    <h2 class="section-heading">ПРОЦЕСС РАБОТЫ</h2>
-                    <div class="process-grid">
-                        <div class="process-step">
-                            <h3 class="step-title">Бриф и идея</h3>
-                            <p class="step-desc">Слушаем трек, погружаемся в настроение, обсуждаем концепцию.</p>
-                        </div>
-                        <div class="process-step">
-                            <h3 class="step-title">Сценарий и препродакшн</h3>
-                            <p class="step-desc">Раскадровки, мудборд, локации, кастинг, план съёмок.</p>
-                        </div>
-                        <div class="process-step">
-                            <h3 class="step-title">Съёмка</h3>
-                            <p class="step-desc">Один съёмочный день или неделя — под задачу. Свет, движение, импровизация.</p>
-                        </div>
-                        <div class="process-step">
-                            <h3 class="step-title">Пост-продакшн</h3>
-                            <p class="step-desc">Монтаж, цвет, графика, финальный грейд в эстетике Webcore и Dark Digital.</p>
-                        </div>
-                        <div class="process-step">
-                            <h3 class="step-title">Релиз</h3>
-                            <p class="step-desc">Готовый клип + вертикальные нарезки, тизеры, BTS-контент для соцсетей.</p>
-                        </div>
+        <section id="process" class="process-section section-reveal">
+            <div class="container-wide">
+                <h2 class="section-heading">ПРОЦЕСС РАБОТЫ</h2>
+                <div class="process-grid">
+                    <div class="process-step">
+                        <h3 class="step-title">Бриф и идея</h3>
+                        <p class="step-desc">Слушаем трек, погружаемся в настроение, обсуждаем концепцию.</p>
+                    </div>
+                    <div class="process-step">
+                        <h3 class="step-title">Сценарий и препродакшн</h3>
+                        <p class="step-desc">Раскадровки, мудборд, локации, кастинг, план съёмок.</p>
+                    </div>
+                    <div class="process-step">
+                        <h3 class="step-title">Съёмка</h3>
+                        <p class="step-desc">Один съёмочный день или неделя — под задачу. Свет, движение, импровизация.</p>
+                    </div>
+                    <div class="process-step">
+                        <h3 class="step-title">Пост-продакшн</h3>
+                        <p class="step-desc">Монтаж, цвет, графика, финальный грейд в эстетике Webcore и Dark Digital.</p>
+                    </div>
+                    <div class="process-step">
+                        <h3 class="step-title">Релиз</h3>
+                        <p class="step-desc">Готовый клип + вертикальные нарезки, тизеры, BTS-контент для соцсетей.</p>
                     </div>
                 </div>
-            </section>
+            </div>
+        </section>
 
-            <section id="contact" class="contact-section section-reveal">
-                <div class="container-wide">
-                    <h2 class="section-heading">КОНТАКТЫ</h2>
-                    <div class="contact-layout">
-                        <div class="contact-text">
-                            <p class="contact-lead">Есть трек, идея или бренд, который хочет звучать и выглядеть иначе?</p>
-                            <p>Напиши нам — обсудим.</p>
+        <section id="contact" class="contact-section section-reveal">
+            <div class="container-wide">
+                <h2 class="section-heading">КОНТАКТЫ</h2>
+                <div class="contact-layout">
+                    <div class="contact-text">
+                        <p class="contact-lead">Есть трек, идея или бренд, который хочет звучать и выглядеть иначе?</p>
+                        <p>Напиши нам — обсудим.</p>
+                    </div>
+                    <form class="contact-form-minimal" id="contactForm" action="https://formspree.io/f/meagqgjk" method="POST">
+                        <div class="form-row">
+                            <input
+                                type="text"
+                                id="name"
+                                name="name"
+                                class="form-field"
+                                placeholder="Имя"
+                                required
+                                aria-label="Ваше имя"
+                            >
                         </div>
-                        <form class="contact-form-minimal" id="contactForm" action="https://formspree.io/f/meagqgjk" method="POST">
-                            <div class="form-row">
-                                <input
-                                    type="text"
-                                    id="name"
-                                    name="name"
-                                    class="form-field"
-                                    placeholder="Имя"
-                                    required
-                                    aria-label="Ваше имя"
-                                >
-                            </div>
-                            <div class="form-row">
-                                <input
-                                    type="email"
-                                    id="email"
-                                    name="email"
-                                    class="form-field"
-                                    placeholder="Email"
-                                    required
-                                    aria-label="Ваш email"
-                                >
-                            </div>
-                            <div class="form-row">
-                                <input
-                                    type="url"
-                                    id="project"
-                                    name="project"
-                                    class="form-field"
-                                    placeholder="Ссылка на проект / трек"
-                                    aria-label="Ссылка на ваш проект или трек"
-                                >
-                            </div>
-                            <div class="form-row">
-                                <input
-                                    type="text"
-                                    id="telegram"
-                                    name="telegram"
-                                    class="form-field"
-                                    placeholder="@username или ссылка на Telegram"
-                                    aria-label="Ваш Telegram"
-                                >
-                            </div>
-                            <div class="form-row">
-                                <textarea
-                                    id="message"
-                                    name="message"
-                                    class="form-field form-textarea-field"
-                                    placeholder="Сообщение"
-                                    rows="4"
-                                    required
-                                    aria-label="Ваше сообщение"
-                                ></textarea>
-                            </div>
-                            <input type="hidden" name="_next" value="">
-                            <input type="hidden" name="_subject" value="Новое сообщение с сайта STAIN">
-                            <button type="submit" class="btn-submit-minimal">Отправить заявку</button>
-                        </form>
-                    </div>
-                    <div class="contact-social">
-                        <a href="https://www.instagram.com/sta1n.pr0j3cts" target="_blank" rel="noopener noreferrer">Instagram</a>
-                        <span class="separator">•</span>
-                        <a href="https://www.tiktok.com/@stain.projects" target="_blank" rel="noopener noreferrer">TikTok</a>
-                        <span class="separator">•</span>
-                        <a href="https://web.telegram.org/k/#@stainnnedd" target="_blank" rel="noopener noreferrer">Telegram</a>
-                    </div>
+                        <div class="form-row">
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                class="form-field"
+                                placeholder="Email"
+                                required
+                                aria-label="Ваш email"
+                            >
+                        </div>
+                        <div class="form-row">
+                            <input
+                                type="url"
+                                id="project"
+                                name="project"
+                                class="form-field"
+                                placeholder="Ссылка на проект / трек"
+                                aria-label="Ссылка на ваш проект или трек"
+                            >
+                        </div>
+                        <div class="form-row">
+                            <input
+                                type="text"
+                                id="telegram"
+                                name="telegram"
+                                class="form-field"
+                                placeholder="@username или ссылка на Telegram"
+                                aria-label="Ваш Telegram"
+                            >
+                        </div>
+                        <div class="form-row">
+                            <textarea
+                                id="message"
+                                name="message"
+                                class="form-field form-textarea-field"
+                                placeholder="Сообщение"
+                                rows="4"
+                                required
+                                aria-label="Ваше сообщение"
+                            ></textarea>
+                        </div>
+                        <input type="hidden" name="_next" value="">
+                        <input type="hidden" name="_subject" value="Новое сообщение с сайте STAIN">
+                        <button type="submit" class="btn-submit-minimal">Отправить заявку</button>
+                    </form>
                 </div>
-            </section>
-
+                <div class="contact-social">
+                    <a href="https://www.instagram.com/sta1n.pr0j3cts" target="_blank" rel="noopener noreferrer">Instagram</a>
+                    <span class="separator">•</span>
+                    <a href="https://www.tiktok.com/@stain.projects" target="_blank" rel="noopener noreferrer">TikTok</a>
+                    <span class="separator">•</span>
+                    <a href="https://web.telegram.org/k/#@stainnnedd" target="_blank" rel="noopener noreferrer">Telegram</a>
+                </div>
+            </div>
         </section>
 
         <!-- Video Modal -->
