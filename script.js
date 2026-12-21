@@ -603,6 +603,7 @@ class WorksStrip {
         this.wrapper = document.getElementById('worksStripWrapper');
         this.strip = document.getElementById('worksStrip');
         this.indicator = document.getElementById('stripCenterIndicator');
+        this.mobileIndicator = document.querySelector('#works .works-mobile-center');
         this.originalItems = Array.from(this.strip.querySelectorAll('.work-strip-item'));
 
         // Video player elements
@@ -615,9 +616,12 @@ class WorksStrip {
 
         if (!this.wrapper || !this.strip || this.originalItems.length === 0) return;
 
+        // Check if mobile (matches CSS breakpoint at 1024px)
+        this.isMobile = window.innerWidth <= 1024;
+
         // Configuration
         this.baseCount = this.originalItems.length;  // 6 items
-        this.copies = 3;                              // 3 sets = 18 items total
+        this.copies = this.isMobile ? 1 : 3;         // 1 set on mobile, 3 on desktop
         this.itemCount = this.baseCount * this.copies;
         this.middleSetStart = this.baseCount;         // Index 6 (start of middle set)
         this.middleSetEnd = this.baseCount * 2 - 1;   // Index 11 (end of middle set)
@@ -652,6 +656,10 @@ class WorksStrip {
         this.dragThreshold = 5;
         this.momentum = 0;
 
+        this.lastScrollY = null;
+        this.modeEvents = null;
+        this.mobileObserver = null;
+
         // Resize handling
         this.resizeTimeout = null;
 
@@ -677,16 +685,25 @@ class WorksStrip {
     }
 
     init() {
-        this.cloneItemsForLoop();
+        if (!this.isMobile) {
+            this.cloneItemsForLoop();
+        }
         this.items = Array.from(this.strip.querySelectorAll('.work-strip-item'));
         this.calculateDimensions();
         this.bindEvents();
-        this.setInitialPosition();
-        this.revealItems();
-        this.updateScalesAndCenter();
-        this.updateVideoForCurrentCenter();
-        this.wrapper.classList.add('has-center');
-        this.startAnimationLoop();
+
+        if (!this.isMobile) {
+            this.setInitialPosition();
+            this.revealItems();
+            this.updateScalesAndCenter();
+            this.updateVideoForCurrentCenter();
+            this.wrapper.classList.add('has-center');
+            this.startAnimationLoop();
+        } else {
+            // Mobile: simple vertical scroll with video sync via scroll events
+            this.setupMobileScrollSync();
+            this.revealItems();
+        }
     }
 
     cloneItemsForLoop() {
@@ -726,7 +743,12 @@ class WorksStrip {
 
         this.itemHeight = firstItem.offsetHeight;
         this.gap = 24;
-        this.stepHeight = this.itemHeight + this.gap;
+
+        // Real pitch between items (item height + CSS gap). Falls back to
+        // itemHeight + gap when there is only a single item.
+        this.stepHeight = this.items.length > 1
+            ? this.items[1].offsetTop - firstItem.offsetTop
+            : this.itemHeight + this.gap;
         this.setHeight = this.baseCount * this.stepHeight;
 
         this.wrapperHeight = this.wrapper.clientHeight;
@@ -736,27 +758,35 @@ class WorksStrip {
     }
 
     bindEvents() {
-        this.wrapper.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
-        this.wrapper.addEventListener('touchstart', (e) => this.onTouchStart(e), { passive: true });
-        this.wrapper.addEventListener('touchmove', (e) => this.onTouchMove(e), { passive: false });
-        this.wrapper.addEventListener('touchend', (e) => this.onTouchEnd(e), { passive: true });
-        window.addEventListener('resize', () => this.onResize());
-        this.wrapper.addEventListener('touchmove', (e) => {
-            if (this.isDragging) e.preventDefault();
-        }, { passive: false });
+        this.events = new AbortController();
+        const { signal } = this.events;
+        window.addEventListener('resize', () => this.onResize(), { signal });
+        if (!this.isMobile) this.bindDesktopEvents();
 
         // Fullscreen events — native Fullscreen API on video element
         if (this.playerWrapper) {
-            this.playerWrapper.addEventListener('click', () => this.openFullscreen());
+            this.playerWrapper.addEventListener('click', () => this.openFullscreen(), { signal });
         }
         // Handle fullscreen change (user exits via browser UI or ESC)
-        document.addEventListener('fullscreenchange', () => this.onFullscreenChange());
+        document.addEventListener('fullscreenchange', () => this.onFullscreenChange(), { signal });
         // ESC key still works natively, but we can keep handler for safety
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && document.fullscreenElement === this.playerVideo) {
                 document.exitFullscreen();
             }
-        });
+        }, { signal });
+    }
+
+    bindDesktopEvents() {
+        this.modeEvents = new AbortController();
+        const { signal } = this.modeEvents;
+        this.wrapper.addEventListener('wheel', e => this.onWheel(e), { signal, passive: false });
+        this.wrapper.addEventListener('touchstart', e => this.onTouchStart(e), { signal, passive: true });
+        this.wrapper.addEventListener('touchmove', e => {
+            this.onTouchMove(e);
+            if (this.isDragging) e.preventDefault();
+        }, { signal, passive: false });
+        this.wrapper.addEventListener('touchend', e => this.onTouchEnd(e), { signal, passive: true });
     }
 
     onWheel(e) {
@@ -777,6 +807,7 @@ class WorksStrip {
     }
 
     onTouchStart(e) {
+        if (this.isMobile) return; // Mobile uses native scroll
         this.isDragging = true;
         this.touchStartY = e.touches[0].clientY;
         this.touchStartTime = performance.now();
@@ -787,7 +818,7 @@ class WorksStrip {
     }
 
     onTouchMove(e) {
-        if (!this.isDragging) return;
+        if (this.isMobile || !this.isDragging) return;
 
         const currentY = e.touches[0].clientY;
         const currentTime = performance.now();
@@ -814,7 +845,7 @@ class WorksStrip {
     }
 
     onTouchEnd(e) {
-        if (!this.isDragging) return;
+        if (this.isMobile || !this.isDragging) return;
         this.isDragging = false;
 
         const deltaY = e.changedTouches[0].clientY - this.touchStartY;
@@ -829,6 +860,20 @@ class WorksStrip {
     onResize() {
         clearTimeout(this.resizeTimeout);
         this.resizeTimeout = setTimeout(() => {
+            const wasMobile = this.isMobile;
+            this.isMobile = window.innerWidth <= 1024;
+
+            // Handle mobile/desktop switch
+            if (wasMobile !== this.isMobile) {
+                this.handleModeSwitch(wasMobile);
+                return;
+            }
+
+            if (this.isMobile) {
+                this.measureMobileLoop();
+                return;
+            }
+
             const currentCenterScroll = this.virtualScrollPos + this.centerOffset;
             const currentCenterIndex = currentCenterScroll / this.stepHeight;
 
@@ -841,6 +886,163 @@ class WorksStrip {
             this.applyScroll(false);
             this.updateScalesAndCenter();
         }, 100);
+    }
+
+    handleModeSwitch(wasMobile) {
+        this.destroyInfiniteScroll();
+        if (wasMobile && !this.isMobile) {
+            this.bindDesktopEvents();
+            // Mobile -> Desktop: initialize infinite scroll
+            this.cloneItemsForLoop();
+            this.items = Array.from(this.strip.querySelectorAll('.work-strip-item'));
+            this.calculateDimensions();
+            this.setInitialPosition();
+            this.revealItems();
+            this.updateScalesAndCenter();
+            this.updateVideoForCurrentCenter();
+            this.wrapper.classList.add('has-center');
+            this.startAnimationLoop();
+        } else if (!wasMobile && this.isMobile) {
+            this.setupMobileScrollSync();
+        }
+    }
+
+    destroy() {
+        clearTimeout(this.resizeTimeout);
+        this.events.abort();
+        this.destroyInfiniteScroll();
+    }
+
+    destroyInfiniteScroll() {
+        this.isAnimating = false;
+        if (this.animationId) {
+            cancelAnimationFrame(this.animationId);
+            this.animationId = null;
+        }
+        this.modeEvents?.abort();
+        this.mobileObserver?.disconnect();
+        this.mobileObserver = null;
+        this.isDragging = false;
+        this.momentum = 0;
+        this.lastCenterIndex = -1;
+        this.wrapper.style.removeProperty('--loop-height');
+        this.wrapper.style.removeProperty('--loop-gap');
+        this.wrapper.style.removeProperty('--extra-scroll');
+        this.mobileIndicator.style.removeProperty('--marker-y');
+        this.wrapper.scrollTop = 0;
+        // Remove cloned items, keep only originals
+        this.strip.innerHTML = '';
+        this.originalItems.forEach(item => this.strip.appendChild(item));
+        this.items = this.originalItems;
+        // Reset transforms
+        this.strip.style.transform = '';
+        this.strip.style.transition = '';
+        this.wrapper.classList.remove('has-center');
+    }
+
+    setupMobileScrollSync() {
+        // Start with work 1 in the centre and real neighbours on both sides.
+        this.strip.prepend(...this.originalItems.slice(Math.floor(this.baseCount / 2)));
+        this.measureMobileLoop(this.originalItems[0]);
+
+        // Native wheel, touch and momentum all produce the same scroll event.
+        this.modeEvents = new AbortController();
+        this.wrapper.addEventListener('scroll', () => this.onMobileScroll(), {
+            passive: true, signal: this.modeEvents.signal
+        });
+        this.mobileObserver = new ResizeObserver(() => this.measureMobileLoop());
+        this.mobileObserver.observe(this.strip);
+    }
+
+    measureMobileLoop(initialItem) {
+        if (!this.isMobile) return;
+        const gap = parseFloat(getComputedStyle(this.strip).rowGap);
+        this.mobilePitch = Math.max(...this.originalItems.map(item => item.offsetHeight)) + gap;
+        // Keep a full card outside the viewport even on tall tablets.
+        // End the scroll area with the same gap as between two cards.
+        this.wrapper.style.setProperty('--loop-gap', gap + 'px');
+        const limit = this.strip.offsetHeight - this.mobilePitch;
+        this.wrapper.style.setProperty('--loop-height', limit + 'px');
+        // Match the projected distance when sizing and rotating the native scroll area.
+        this.scrollRatio = Number(getComputedStyle(this.wrapper).getPropertyValue('--works-scroll-ratio')) || 1;
+        const height = this.wrapper.clientHeight;
+        const travel = this.strip.offsetHeight + gap - height;
+        this.wrapper.style.setProperty('--extra-scroll', travel * (this.scrollRatio - 1) + 'px');
+        const first = this.originalItems[0];
+        const start = Math.round(first.offsetTop + (first.offsetHeight - height) / 2);
+        if (initialItem) this.wrapper.scrollTop = start * this.scrollRatio;
+
+        // Find the second visible card in the original opening layout.
+        // Reconstruct it on resize without moving the scrolled cards.
+        const split = Math.floor(this.baseCount / 2);
+        const opening = this.originalItems.slice(split).concat(this.originalItems.slice(0, split));
+        let y = (height - first.offsetHeight) / 2;
+        for (let i = 0; i < opening.length - split; i++) {
+            y -= opening[i].offsetHeight + gap;
+        }
+        let visible = 0;
+        for (const card of opening) {
+            y += card.offsetHeight;
+            if (y > 0 && ++visible === 2) break;
+            y += gap;
+        }
+        const marker = y + gap / 2;
+        this.mobileIndicator.style.setProperty('--marker-y', (marker < height ? marker : height / 2) + 'px');
+        this.lastScrollY = null;
+        this.onMobileScroll();
+    }
+
+    onMobileScroll() {
+        if (!this.isMobile) return;
+        const { wrapper, strip } = this;
+        const top = wrapper.scrollTop / this.scrollRatio;
+        if (top === this.lastScrollY) return;
+
+        const range = (wrapper.scrollHeight - wrapper.clientHeight) / this.scrollRatio;
+        // Reserve enough room for the next native scroll step. Leave a
+        // margin on the opposite side so a reversal cannot hit the edge.
+        const delta = this.lastScrollY === null ? 0 : top - this.lastScrollY;
+        const spare = Math.max(0, range - this.mobilePitch);
+        const buffer = Math.min(this.mobilePitch, spare * 0.8,
+            Math.max(spare / 3, Math.abs(delta) * 2));
+        const first = strip.firstElementChild;
+        const last = strip.lastElementChild;
+        const nearStart = delta <= 0 && top <= buffer;
+        const nearEnd = delta >= 0 && range - top <= buffer;
+
+        if (nearStart || nearEnd) {
+            // Measure a stationary neighbour in layout coordinates (hover
+            // transforms must not affect the correction). Move only one node.
+            const anchor = nearStart ? first : last;
+            const before = anchor.offsetTop;
+            if (nearStart) strip.prepend(last);
+            else strip.append(first);
+            wrapper.scrollTop = this.scrollRatio * (top + anchor.offsetTop - before);
+        }
+
+        // Ignore the scroll event generated by the correction itself.
+        this.lastScrollY = wrapper.scrollTop / this.scrollRatio;
+        const marker = this.mobileIndicator.getBoundingClientRect();
+        const center = marker.top + marker.height / 2;
+        // The line separates the previous card from the selected one.
+        const selected = Array.from(strip.children).find(item => {
+            const rect = item.getBoundingClientRect();
+            return rect.top + rect.height / 2 >= center;
+        });
+        if (!selected) return;
+        const index = Number(selected.dataset.index);
+        if (index !== this.lastCenterIndex) {
+            this.lastCenterIndex = index;
+            this.updateMobileCenterClass(index);
+            this.loadVideoForIndex(index);
+        }
+    }
+
+    updateMobileCenterClass(activeIndex) {
+        this.strip.querySelectorAll('.work-strip-item').forEach((item) => {
+            const index = parseInt(item.dataset.index, 10) || 0;
+            item.classList.toggle('is-center', index === activeIndex);
+        });
     }
 
     // Map virtual position to middle set range for seamless looping
@@ -981,8 +1183,9 @@ class WorksStrip {
             return;
         }
 
-        // Stop current video
-        this.stopCurrentVideo();
+        // Replacing src already cancels the previous mobile media request.
+        if (this.isMobile) this.playerVideo.pause();
+        else this.stopCurrentVideo();
 
         // Update info
         this.playerArtist.textContent = artist || '';
@@ -999,7 +1202,7 @@ class WorksStrip {
 
         // Set up video source
         this.playerVideo.src = videoSrc;
-        this.playerVideo.load();
+        if (!this.isMobile) this.playerVideo.load();
 
         // Show loading state
         this.playerWrapper.classList.remove('has-video');

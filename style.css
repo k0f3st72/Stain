@@ -865,6 +865,10 @@ section {
     align-items: start;
 }
 
+.works-mobile-center {
+    display: none;
+}
+
 /* Left: Vertical Strip Wrapper (scroll container) */
 .works-strip-wrapper {
     position: relative;
@@ -1117,19 +1121,56 @@ section {
         grid-template-columns: 1fr;
         gap: 48px;
     }
+    .works-strip-wrapper,
+    .works-mobile-center {
+        grid-area: 1 / 1;
+    }
+    /* Share the strip's grid cell, outside its scrolling content. */
+    .works-mobile-center {
+        display: block;
+        place-self: start end;
+        position: relative;
+        top: var(--marker-y, 50%);
+        transform: translateY(-50%);
+        z-index: 2;
+        margin-right: -8px;
+        width: 24px;
+        height: 2px;
+        background: white;
+        pointer-events: none;
+    }
     .works-strip-wrapper {
+        /* Native scroll pixels per visible pixel. Keep card sizes unchanged. */
+        --works-scroll-ratio: 8;
+        --works-perspective: 100px;
+        perspective: var(--works-perspective);
+        perspective-origin: 0 0;
         height: auto;
         min-height: 0;
-        max-height: none;
-        overflow: visible;
+        max-height: min(60vh, var(--loop-height, 60vh));
+        overflow-anchor: none;
+        overflow-y: auto;
+        overflow-x: hidden;
         padding-right: 0;
         border-right: none;
         border-bottom: 1px solid var(--color-border);
-        padding-bottom: 48px;
+        padding-bottom: var(--loop-gap, 48px);
+        /* Independent scroll area on mobile: vertical swipes move the cards
+           inside the strip, not the whole page. Swipes outside the strip
+           still scroll the page normally. */
+        touch-action: pan-y;
+        overscroll-behavior: contain;
+    }
+    .works-strip-wrapper::after {
+        content: "";
+        display: block;
+        height: var(--extra-scroll, 0px);
     }
     .works-strip {
         position: static;
-        transform: none !important;
+        transform-origin: 0 0;
+        transform: translateZ(calc((1 - var(--works-scroll-ratio)) * var(--works-perspective)))
+                   scale(var(--works-scroll-ratio)) !important;
     }
     .work-strip-item {
         transform: scale(1) !important;
@@ -1164,7 +1205,7 @@ section {
         gap: 36px;
     }
     .works-strip-wrapper {
-        padding-bottom: 36px;
+        padding-bottom: var(--loop-gap, 36px);
     }
     .works-strip {
         gap: 16px;
