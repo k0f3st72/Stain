@@ -628,8 +628,8 @@ class WorksStrip {
         this.setHeight = this.baseCount * (0 + 24);   // Will be calculated after dimensions
 
         // Dimensions (calculated on init/resize)
-        this.itemHeight = 0;
-        this.gap = 24;
+        this.cardCenters = [];
+        this.desktopCenterIndex = 0;
         this.stepHeight = 0;
         this.wrapperHeight = 0;
         this.centerOffset = 0;
@@ -641,7 +641,7 @@ class WorksStrip {
         this.isAnimating = false;
 
         // Settings
-        this.wheelSensitivity = 0.45;
+        this.wheelSensitivity = 1 / 8;
         this.touchSensitivity = 1.0;
         this.momentumDecay = 0.93;
         this.minMomentum = 0.5;
@@ -696,7 +696,6 @@ class WorksStrip {
             this.setInitialPosition();
             this.revealItems();
             this.updateScalesAndCenter();
-            this.updateVideoForCurrentCenter();
             this.wrapper.classList.add('has-center');
             this.startAnimationLoop();
         } else {
@@ -738,23 +737,27 @@ class WorksStrip {
     }
 
     calculateDimensions() {
-        this.wrapper.style.height = 'auto';
-        const firstItem = this.items[0];
-
-        this.itemHeight = firstItem.offsetHeight;
-        this.gap = 24;
-
-        // Real pitch between items (item height + CSS gap). Falls back to
-        // itemHeight + gap when there is only a single item.
-        this.stepHeight = this.items.length > 1
-            ? this.items[1].offsetTop - firstItem.offsetTop
-            : this.itemHeight + this.gap;
-        this.setHeight = this.baseCount * this.stepHeight;
-
+        if (this.isMobile) return;
+        // Cache layout coordinates before scaling. Long titles can wrap.
+        // offsetTop rounds to whole pixels, which can select the wrong
+        // neighbour just as two cards pass the marker.
+        const gap = parseFloat(getComputedStyle(this.strip).rowGap);
+        let top = 0;
+        this.cardCenters = this.items.map(item => {
+            const height = parseFloat(getComputedStyle(item).height);
+            const center = top + height / 2;
+            top += height + gap;
+            return center;
+        });
+        this.stepHeight = this.cardCenters[1] - this.cardCenters[0];
+        this.setHeight = this.cardCenters[this.baseCount] - this.cardCenters[0];
+        this.desktopStripHeight = this.strip.offsetHeight;
         this.wrapperHeight = this.wrapper.clientHeight;
-        this.centerOffset = (this.wrapperHeight - this.itemHeight) / 2;
-
-        this.wrapper.style.height = '';
+        // Keep the third card visible at the marker even on short screens.
+        this.centerOffset = this.clamp(this.wrapperHeight / 2,
+            this.cardCenters[2] - this.cardCenters[0], this.cardCenters[2]);
+        this.indicator.style.top = this.centerOffset + 'px';
+        this.indicator.style.height = this.items[0].offsetHeight * 0.9 + 'px';
     }
 
     bindEvents() {
@@ -780,6 +783,11 @@ class WorksStrip {
     bindDesktopEvents() {
         this.modeEvents = new AbortController();
         const { signal } = this.modeEvents;
+        // A web font can change a title's line count after the initial layout.
+        this.desktopObserver = new ResizeObserver(() => {
+            if (!this.isMobile && this.strip.offsetHeight !== this.desktopStripHeight) this.onResize();
+        });
+        this.desktopObserver.observe(this.strip);
         this.wrapper.addEventListener('wheel', e => this.onWheel(e), { signal, passive: false });
         this.wrapper.addEventListener('touchstart', e => this.onTouchStart(e), { signal, passive: true });
         this.wrapper.addEventListener('touchmove', e => {
@@ -797,13 +805,12 @@ class WorksStrip {
         if (e.deltaMode === 1) delta *= 40;
         else if (e.deltaMode === 2) delta *= 400;
 
+        // Trackpads already include momentum in their wheel events.
+        this.momentum = 0;
         this.virtualScrollPos += delta * this.wheelSensitivity;
         this.normalizeVirtualPosition();
-        // Position will be applied in animation loop
+        this.applyScroll(false);
         this.updateScalesAndCenter();
-
-        const momentumBoost = delta * this.wheelSensitivity * 0.15;
-        this.momentum = this.clamp(this.momentum + momentumBoost, -this.maxMomentum, this.maxMomentum);
     }
 
     onTouchStart(e) {
@@ -831,7 +838,7 @@ class WorksStrip {
 
             this.virtualScrollPos -= deltaY * this.touchSensitivity;
             this.normalizeVirtualPosition();
-            // Position will be applied in animation loop
+            this.applyScroll(false);
             this.updateScalesAndCenter();
 
             if (deltaTime > 0) {
@@ -874,13 +881,10 @@ class WorksStrip {
                 return;
             }
 
-            const currentCenterScroll = this.virtualScrollPos + this.centerOffset;
-            const currentCenterIndex = currentCenterScroll / this.stepHeight;
-
+            const current = this.desktopCenterIndex;
+            const offset = this.virtualScrollPos + this.centerOffset - this.cardCenters[current];
             this.calculateDimensions();
-
-            const newCenterScroll = currentCenterIndex * this.stepHeight;
-            this.virtualScrollPos = newCenterScroll - this.centerOffset;
+            this.virtualScrollPos = this.cardCenters[current] + offset - this.centerOffset;
             this.normalizeVirtualPosition();
 
             this.applyScroll(false);
@@ -899,7 +903,6 @@ class WorksStrip {
             this.setInitialPosition();
             this.revealItems();
             this.updateScalesAndCenter();
-            this.updateVideoForCurrentCenter();
             this.wrapper.classList.add('has-center');
             this.startAnimationLoop();
         } else if (!wasMobile && this.isMobile) {
@@ -920,6 +923,8 @@ class WorksStrip {
             this.animationId = null;
         }
         this.modeEvents?.abort();
+        this.desktopObserver?.disconnect();
+        this.desktopObserver = null;
         this.mobileObserver?.disconnect();
         this.mobileObserver = null;
         this.isDragging = false;
@@ -1050,8 +1055,8 @@ class WorksStrip {
     normalizeVirtualPosition() {
         // middleStart is one step BEFORE first middle item (index 5), so up-scroll wraps to last middle item (index 11)
         // middleEnd is one step AFTER last middle item (index 12), so down-scroll wraps to first middle item (index 6)
-        const middleStart = (this.middleSetStart - 1) * this.stepHeight - this.centerOffset;
-        const middleEnd = (this.middleSetEnd + 1) * this.stepHeight - this.centerOffset;
+        const middleStart = this.cardCenters[this.middleSetStart - 1] - this.centerOffset;
+        const middleEnd = this.cardCenters[this.middleSetEnd + 1] - this.centerOffset;
         let normalized = false;
 
         if (this.virtualScrollPos < middleStart) {
@@ -1083,11 +1088,7 @@ class WorksStrip {
             this.applyScroll(false);
             this.updateScalesAndCenter();
         } else if (this.momentum !== 0) {
-            // Momentum just stopped — update video for current center
             this.momentum = 0;
-            if (!this.isDragging) {
-                this.updateVideoForCurrentCenter();
-            }
         }
 
         this.animationId = requestAnimationFrame(() => this.animate());
@@ -1104,15 +1105,13 @@ class WorksStrip {
     }
 
     setInitialPosition() {
-        // Start at center of middle set (item index 8 or 9)
-        const middleCenterIndex = this.middleSetStart + Math.floor(this.baseCount / 2);
-        this.virtualScrollPos = middleCenterIndex * this.stepHeight - this.centerOffset;
+        this.virtualScrollPos = this.cardCenters[this.middleSetStart + 2] - this.centerOffset;
         this.applyScroll(false);
     }
 
     revealItems() {
         // Reveal all items with delay from visual center
-        const centerIdx = this.middleSetStart + Math.floor(this.baseCount / 2);
+        const centerIdx = this.middleSetStart + (this.isMobile ? Math.floor(this.baseCount / 2) : 2);
         this.items.forEach((item, index) => {
             const distance = Math.abs(index - centerIdx);
             const delay = distance * 120;
@@ -1126,9 +1125,13 @@ class WorksStrip {
     updateScalesAndCenter() {
         const centerScrollPos = this.virtualScrollPos + this.centerOffset;
 
+        let closestDistance = Infinity;
         this.items.forEach((item, index) => {
-            const itemCenterScroll = index * this.stepHeight;
-            const distance = Math.abs(itemCenterScroll - centerScrollPos);
+            const distance = Math.abs(this.cardCenters[index] - centerScrollPos);
+            if (distance < closestDistance) {
+                this.desktopCenterIndex = index;
+                closestDistance = distance;
+            }
             const distanceInSteps = distance / this.stepHeight;
 
             const baseScale = 1.0;
@@ -1139,32 +1142,14 @@ class WorksStrip {
             item.style.setProperty('--item-scale', scale.toFixed(3));
         });
 
-        if (this.indicator) {
-            const indicatorTop = centerScrollPos - this.virtualScrollPos + this.itemHeight / 2;
-            this.indicator.style.top = `${indicatorTop}px`;
-            this.indicator.style.transform = 'translateY(-50%)';
-        }
-
-        const centerIndex = Math.round(centerScrollPos / this.stepHeight);
-        // Map to base index (0-5) for is-center class
-        const baseCenterIndex = ((centerIndex % this.baseCount) + this.baseCount) % this.baseCount;
-
-        this.items.forEach((item, index) => {
-            const itemBaseIndex = parseInt(item.dataset.loopIndex, 10) || 0;
-            item.classList.toggle('is-center', itemBaseIndex === baseCenterIndex);
-        });
-    }
-
-    // Update video for current center card (called when momentum stops)
-    updateVideoForCurrentCenter() {
-        const centerScrollPos = this.virtualScrollPos + this.centerOffset;
-        const centerIndex = Math.round(centerScrollPos / this.stepHeight);
-        const baseCenterIndex = ((centerIndex % this.baseCount) + this.baseCount) % this.baseCount;
-
-        // Only update if center actually changed
-        if (baseCenterIndex !== this.lastCenterIndex) {
-            this.lastCenterIndex = baseCenterIndex;
-            this.loadVideoForIndex(baseCenterIndex);
+        const active = this.items[this.desktopCenterIndex];
+        const index = Number(active.dataset.index);
+        if (index !== this.lastCenterIndex) {
+            this.lastCenterIndex = index;
+            this.items.forEach(item => {
+                item.classList.toggle('is-center', Number(item.dataset.index) === index);
+            });
+            this.loadVideoForIndex(index);
         }
     }
 
