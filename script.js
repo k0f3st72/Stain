@@ -641,7 +641,7 @@ class WorksStrip {
         this.isAnimating = false;
 
         // Settings
-        this.wheelSensitivity = 1 / 8;
+        this.wheelSensitivity = 0.5;
         this.touchSensitivity = 1.0;
         this.momentumDecay = 0.93;
         this.minMomentum = 0.5;

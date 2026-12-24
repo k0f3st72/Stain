@@ -1203,6 +1203,13 @@ section {
     }
 }
 
+/* Keep trackpad sensitivity consistent in a narrow laptop window. */
+@media (max-width: 1024px) and (hover: hover) and (pointer: fine) {
+    .works-strip-wrapper {
+        --works-scroll-ratio: 2;
+    }
+}
+
 @media (max-width: 768px) {
     .works-section {
         padding: 80px 0;
