@@ -657,6 +657,9 @@ class WorksStrip {
         this.momentum = 0;
 
         this.lastScrollY = null;
+        this.mobilePosition = 0;
+        this.mobileVelocity = 0;
+        this.lastMobileTime = 0;
         this.modeEvents = null;
         this.mobileObserver = null;
 
@@ -931,8 +934,10 @@ class WorksStrip {
         this.momentum = 0;
         this.lastCenterIndex = -1;
         this.wrapper.style.removeProperty('--loop-height');
-        this.wrapper.style.removeProperty('--loop-gap');
-        this.wrapper.style.removeProperty('--extra-scroll');
+        clearTimeout(this.mobileResetTimer);
+        this.wrapper.classList.remove('has-mobile-loop');
+        this.originalItems.forEach(item => item.style.removeProperty('--card-y'));
+        this.mobilePosition = 0;
         this.mobileIndicator.style.removeProperty('--marker-y');
         this.wrapper.scrollTop = 0;
         // Remove cloned items, keep only originals
@@ -947,12 +952,14 @@ class WorksStrip {
 
     setupMobileScrollSync() {
         // Start with work 1 in the centre and real neighbours on both sides.
-        this.strip.prepend(...this.originalItems.slice(Math.floor(this.baseCount / 2)));
+        this.wrapper.classList.add('has-mobile-loop');
+        this.mobileInput = this.wrapper.querySelector('.works-scroll-input');
+        this.resetMobileInput();
         this.measureMobileLoop(this.originalItems[0]);
 
         // Native wheel, touch and momentum all produce the same scroll event.
         this.modeEvents = new AbortController();
-        this.wrapper.addEventListener('scroll', () => this.onMobileScroll(), {
+        this.mobileInput.addEventListener('scroll', () => this.onMobileScroll(), {
             passive: true, signal: this.modeEvents.signal
         });
         this.mobileObserver = new ResizeObserver(() => this.measureMobileLoop());
@@ -962,20 +969,21 @@ class WorksStrip {
     measureMobileLoop(initialItem) {
         if (!this.isMobile) return;
         const gap = parseFloat(getComputedStyle(this.strip).rowGap);
-        this.mobilePitch = Math.max(...this.originalItems.map(item => item.offsetHeight)) + gap;
+        const pitches = this.originalItems.map(item => parseFloat(getComputedStyle(item).height) + gap);
+        let end = 0;
+        this.mobileEnds = pitches.map(pitch => end += pitch);
+        this.mobileCycle = end;
+        this.mobilePitch = Math.max(...pitches);
         // Keep a full card outside the viewport even on tall tablets.
-        // End the scroll area with the same gap as between two cards.
-        this.wrapper.style.setProperty('--loop-gap', gap + 'px');
         const limit = this.strip.offsetHeight - this.mobilePitch;
         this.wrapper.style.setProperty('--loop-height', limit + 'px');
-        // Match the projected distance when sizing and rotating the native scroll area.
-        this.scrollRatio = Number(getComputedStyle(this.wrapper).getPropertyValue('--works-scroll-ratio')) || 1;
+        const styles = getComputedStyle(this.wrapper);
+        this.scrollRatio = Number(styles.getPropertyValue('--works-scroll-ratio')) || 1;
+        // A wrapped title must not increase the speed of the shorter cards.
+        this.mobilePixelsPerSecond = Math.min(...pitches) * Number(styles.getPropertyValue('--works-cards-per-second'));
         const height = this.wrapper.clientHeight;
-        const travel = this.strip.offsetHeight + gap - height;
-        this.wrapper.style.setProperty('--extra-scroll', travel * (this.scrollRatio - 1) + 'px');
         const first = this.originalItems[0];
-        const start = Math.round(first.offsetTop + (first.offsetHeight - height) / 2);
-        if (initialItem) this.wrapper.scrollTop = start * this.scrollRatio;
+        if (initialItem) this.mobilePosition = Math.round((first.offsetHeight - height) / 2);
 
         // Find the second visible card in the original opening layout.
         // Reconstruct it on resize without moving the scrolled cards.
@@ -993,47 +1001,77 @@ class WorksStrip {
         }
         const marker = y + gap / 2;
         this.mobileIndicator.style.setProperty('--marker-y', (marker < height ? marker : height / 2) + 'px');
+        this.mobileVelocity = 0;
         this.lastScrollY = null;
         this.onMobileScroll();
     }
 
+    resetMobileInput() {
+        const input = this.mobileInput;
+        input.scrollTop = (input.scrollHeight - input.clientHeight) / 2;
+        // Never interpret the reset itself as a swipe in the other direction.
+        this.lastScrollY = input.scrollTop;
+    }
+
     onMobileScroll() {
         if (!this.isMobile) return;
-        const { wrapper, strip } = this;
-        const top = wrapper.scrollTop / this.scrollRatio;
-        if (top === this.lastScrollY) return;
+        const input = this.mobileInput;
+        const inputRange = input.scrollHeight - input.clientHeight;
+        const nativeTop = this.clamp(input.scrollTop, 0, inputRange);
+        if (nativeTop === this.lastScrollY) return;
 
-        const range = (wrapper.scrollHeight - wrapper.clientHeight) / this.scrollRatio;
-        // Reserve enough room for the next native scroll step. Leave a
-        // margin on the opposite side so a reversal cannot hit the edge.
-        const delta = this.lastScrollY === null ? 0 : top - this.lastScrollY;
-        const spare = Math.max(0, range - this.mobilePitch);
-        const buffer = Math.min(this.mobilePitch, spare * 0.8,
-            Math.max(spare / 3, Math.abs(delta) * 2));
-        const first = strip.firstElementChild;
-        const last = strip.lastElementChild;
-        const nearStart = delta <= 0 && top <= buffer;
-        const nearEnd = delta >= 0 && range - top <= buffer;
-
-        if (nearStart || nearEnd) {
-            // Measure a stationary neighbour in layout coordinates (hover
-            // transforms must not affect the correction). Move only one node.
-            const anchor = nearStart ? first : last;
-            const before = anchor.offsetTop;
-            if (nearStart) strip.prepend(last);
-            else strip.append(first);
-            wrapper.scrollTop = this.scrollRatio * (top + anchor.offsetTop - before);
+        const now = performance.now();
+        const interval = now - this.lastMobileTime;
+        this.lastMobileTime = now;
+        const rawDelta = this.lastScrollY === null ? 0 : (nativeTop - this.lastScrollY) / this.scrollRatio;
+        let delta = this.clamp(rawDelta, -this.mobilePitch, this.mobilePitch);
+        if (this.mobilePixelsPerSecond > 0) {
+            // Smooth only native scroll events. Never carry speed across
+            // a pause or reversal, or replay excess distance after a fling.
+            if (interval > 80 || this.mobileVelocity * rawDelta < 0) this.mobileVelocity = 0;
+            const dt = this.clamp(interval, 0, 22) / 1000;
+            const maxSpeed = this.mobilePixelsPerSecond;
+            const target = dt ? this.clamp(rawDelta / dt, -maxSpeed, maxSpeed) : 0;
+            const blend = 1 - Math.exp(-dt / 0.065);
+            this.mobileVelocity += (target - this.mobileVelocity) * blend;
+            delta = this.mobileVelocity * dt;
+        }
+        this.lastScrollY = nativeTop;
+        // Leave the native scroll position alone throughout the gesture.
+        clearTimeout(this.mobileResetTimer);
+        if (nativeTop === 0 || nativeTop === inputRange) {
+            this.resetMobileInput();
+        } else if (Math.abs(nativeTop - inputRange / 2) > inputRange / 8) {
+            this.mobileResetTimer = setTimeout(() => this.resetMobileInput(), 250);
         }
 
-        // Ignore the scroll event generated by the correction itself.
-        this.lastScrollY = wrapper.scrollTop / this.scrollRatio;
+        this.renderMobilePosition(this.mobilePosition + delta);
+    }
+
+    renderMobilePosition(position) {
+        // Keep the DOM order stable. Each card wraps independently only
+        // after its bottom edge and the following gap leave the viewport.
+        const cycle = this.mobileCycle;
+        this.mobilePosition = position % cycle;
+        this.originalItems.forEach((card, index) => {
+            const turns = Math.floor((this.mobileEnds[index] - this.mobilePosition) / cycle);
+            const shift = -this.mobilePosition - turns * cycle;
+            card.style.setProperty('--card-y', shift + 'px');
+        });
+
         const marker = this.mobileIndicator.getBoundingClientRect();
         const center = marker.top + marker.height / 2;
-        // The line separates the previous card from the selected one.
-        const selected = Array.from(strip.children).find(item => {
+        // Visual order now wraps independently of document order.
+        let selected = null;
+        let nearest = Infinity;
+        for (const item of this.originalItems) {
             const rect = item.getBoundingClientRect();
-            return rect.top + rect.height / 2 >= center;
-        });
+            const distance = rect.top + rect.height / 2 - center;
+            if (distance >= 0 && distance < nearest) {
+                nearest = distance;
+                selected = item;
+            }
+        }
         if (!selected) return;
         const index = Number(selected.dataset.index);
         if (index !== this.lastCenterIndex) {
@@ -1193,12 +1231,14 @@ class WorksStrip {
         this.playerWrapper.classList.remove('has-video');
         this.playerVideo.classList.remove('playing');
 
-        // Play when ready
+        // Mobile browsers may defer the first frame until play is requested.
+        const play = () => this.playerVideo.play().catch(err => {
+            if (err.name !== 'AbortError') console.log('Video play prevented:', err);
+        });
         this.playerVideo.onloadeddata = () => {
+            if (this.playerVideo.currentSrc !== videoSrc) return;
             this.playerWrapper.classList.add('has-video');
-            this.playerVideo.play().catch(err => {
-                console.log('Video play prevented:', err);
-            });
+            if (!this.isMobile || this.playerVideo.paused) play();
         };
 
         this.playerVideo.oncanplay = () => {
@@ -1210,6 +1250,7 @@ class WorksStrip {
             this.playerWrapper.classList.remove('has-video');
             this.playerVideo.classList.remove('playing');
         };
+        if (this.isMobile) play();
     }
 
     stopCurrentVideo() {

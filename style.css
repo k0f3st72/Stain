@@ -908,6 +908,10 @@ section {
     opacity: 1;
 }
 
+.works-scroll-input {
+    display: none;
+}
+
 /* Inner strip - transformed by JS for scrolling */
 .works-strip {
     display: flex;
@@ -1147,46 +1151,65 @@ section {
     }
     .works-strip-wrapper {
         /* Native scroll pixels per visible pixel. Keep card sizes unchanged. */
-        --works-scroll-ratio: 8;
-        --works-perspective: 100px;
-        perspective: var(--works-perspective);
-        perspective-origin: 0 0;
-        height: auto;
+        --works-scroll-ratio: 14;
+        --works-cards-per-second: 0.9;
+        height: min(60vh, var(--loop-height, 60vh));
         min-height: 0;
-        max-height: min(60vh, var(--loop-height, 60vh));
+        max-height: none;
         overflow-anchor: none;
         overflow-y: auto;
         overflow-x: hidden;
+        scrollbar-width: none;
         padding-right: 0;
         border-right: none;
         border-bottom: 1px solid var(--color-border);
-        padding-bottom: var(--loop-gap, 48px);
+        padding-bottom: 0;
         /* Independent scroll area on mobile: vertical swipes move the cards
            inside the strip, not the whole page. Swipes outside the strip
            still scroll the page normally. */
         touch-action: pan-y;
         overscroll-behavior: contain;
     }
-    .works-strip-wrapper::after {
+    /* Native scrolling happens on a separate transparent surface. The
+       cards never move with scrollTop, including during iOS rubber-banding. */
+    .works-strip-wrapper.has-mobile-loop {
+        overflow: hidden;
+        overflow: clip;
+    }
+    .works-strip-wrapper.has-mobile-loop .works-scroll-input {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: none;
+        touch-action: pan-y;
+        scrollbar-width: none;
+    }
+    .works-scroll-input::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+    .works-scroll-input::after {
         content: "";
         display: block;
-        height: var(--extra-scroll, 0px);
+        height: 65536px;
     }
     .works-strip {
         position: static;
-        transform-origin: 0 0;
-        transform: translateZ(calc((1 - var(--works-scroll-ratio)) * var(--works-perspective)))
-                   scale(var(--works-scroll-ratio)) !important;
+        transform: none !important;
     }
-    .work-strip-item {
-        transform: scale(1) !important;
+    .work-strip-item,
+    .work-strip-item.revealed {
+        transform: translate3d(0, var(--card-y, 0px), 0) !important;
         opacity: 1 !important;
     }
-    .work-strip-item.revealed {
-        transform: scale(1) !important;
-    }
-    .work-strip-item:hover {
-        transform: translateX(8px) scale(1.01) !important;
+    @media (hover: hover) and (pointer: fine) {
+        .work-strip-item:hover {
+            transform: translate3d(8px, var(--card-y, 0px), 0) scale(1.01) !important;
+        }
     }
     .work-strip-center::before {
         display: none;
@@ -1207,6 +1230,7 @@ section {
 @media (max-width: 1024px) and (hover: hover) and (pointer: fine) {
     .works-strip-wrapper {
         --works-scroll-ratio: 2;
+        --works-cards-per-second: 0;
     }
 }
 
@@ -1216,9 +1240,6 @@ section {
     }
     .works-new-layout {
         gap: 36px;
-    }
-    .works-strip-wrapper {
-        padding-bottom: var(--loop-gap, 36px);
     }
     .works-strip {
         gap: 16px;
